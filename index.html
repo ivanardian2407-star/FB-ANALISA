@@ -101,6 +101,9 @@ nav.tabs{background:var(--paper);border-bottom:1px solid var(--line);
 .kpi .k-lbl{font-size:10px;letter-spacing:.13em;text-transform:uppercase;color:var(--ink3);font-weight:700}
 .kpi .k-val{font-size:24px;font-weight:700;margin-top:6px;letter-spacing:-.03em}
 .kpi .k-sub{font-size:11.5px;color:var(--ink2);margin-top:4px}
+.kpi.mecls{font-family:inherit;text-align:left;cursor:pointer;transition:.13s;color:inherit}
+.kpi.mecls:hover{border-color:var(--ink3)}
+.kpi.mecls.on{border-color:var(--soga);box-shadow:inset 0 0 0 1px var(--soga);background:#FDFBF8}
 .up{color:var(--pos)} .down{color:var(--neg)} .flat{color:var(--ink3)}
 .tagpill{display:inline-block;font-size:10px;font-weight:700;padding:2px 7px;border-radius:99px;
   letter-spacing:.04em}
@@ -529,6 +532,12 @@ function vOutlet(){
 }
 
 /* ============================================================ MENU ENGINEERING */
+S.menuCls='ALL';
+const MECLS=['Star','Plowhorse','Puzzle','Dog'];
+const MEDESC={Star:'Laris &amp; margin tinggi — pertahankan',
+  Plowhorse:'Laris, margin tipis — naikkan harga/turunkan cost',
+  Puzzle:'Margin bagus, kurang laku — promosikan',
+  Dog:'Sepi &amp; margin rendah — kandidat dicoret'};
 function vMenu(){
   const o=S.menuOutlet, cat=S.menuCat;
   const src=DATA.cost.filter(c=>c.outlet===DATA.outlets[o]&&c.cat===cat&&c.qty>0&&c.price>0);
@@ -547,9 +556,11 @@ function vMenu(){
     i.cls = hiP&&hiM?'Star':hiP&&!hiM?'Plowhorse':!hiP&&hiM?'Puzzle':'Dog';
   });
   const CC={Star:'#AC6C36',Plowhorse:'#2D4B7C',Puzzle:'#17755A',Dog:'#98A6B8'};
+  const cnt={Star:0,Plowhorse:0,Puzzle:0,Dog:0}; items.forEach(i=>cnt[i.cls]++);
+  const shown = S.menuCls==='ALL' ? items : items.filter(i=>i.cls===S.menuCls);
   const sorters={rev:(a,b)=>b.sales-a.sales, qty:(a,b)=>b.qty-a.qty,
     cm:(a,b)=>b.cmTot-a.cmTot, ratio:(a,b)=>b.ratio-a.ratio};
-  const sorted=[...items].sort(sorters[S.menuSort]);
+  const sorted=[...shown].sort(sorters[S.menuSort]);
 
   // scatter
   const W=760,H=340,pl=60,pr=16,pt=16,pb=40, iw=W-pl-pr, ih=H-pt-pb;
@@ -563,15 +574,15 @@ function vMenu(){
   sc+=`<text x="${pl+6}" y="${pt+14}" font-weight="700" fill="#17755A">PUZZLE</text>`;
   sc+=`<text x="${W-pr-6}" y="${pt+ih-6}" text-anchor="end" font-weight="700" fill="#2D4B7C">PLOWHORSE</text>`;
   sc+=`<text x="${pl+6}" y="${pt+ih-6}" font-weight="700" fill="#98A6B8">DOG</text>`;
-  items.forEach(i=>{ const r=Math.max(3.5,Math.sqrt(i.sales)/220);
-    sc+=`<circle cx="${X(i.qty).toFixed(1)}" cy="${Y(i.cm).toFixed(1)}" r="${r.toFixed(1)}"
-      fill="${CC[i.cls]}" fill-opacity=".62" stroke="${CC[i.cls]}" stroke-width="1"><title>${esc(i.desc)}
+  items.forEach(i=>{ const on=S.menuCls==='ALL'||i.cls===S.menuCls;
+    const r=Math.max(3.5,Math.sqrt(i.sales)/220);
+    sc+=`<circle cx="${X(i.qty).toFixed(1)}" cy="${Y(i.cm).toFixed(1)}" r="${(on?r:2.4).toFixed(1)}"
+      fill="${on?CC[i.cls]:'#C8D0DA'}" fill-opacity="${on?'.62':'.4'}"
+      stroke="${on?CC[i.cls]:'none'}" stroke-width="1"><title>${esc(i.desc)}
 ${i.cls} · terjual ${nfm(i.qty)} · margin/unit ${rp(i.cm)} · cost ${i.ratio.toFixed(1)}%</title></circle>`; });
   sc+=`<text x="${pl+iw/2}" y="${H-8}" text-anchor="middle">Popularitas — jumlah terjual →</text>`;
   sc+=`<text transform="translate(14,${pt+ih/2}) rotate(-90)" text-anchor="middle">Margin per unit →</text>`;
   for(let i=0;i<=4;i++){ const v=maxM*i/4; sc+=`<text class="v" x="${pl-7}" y="${Y(v)+3.5}" text-anchor="end">${rpS(v)}</text>`; }
-
-  const cnt={Star:0,Plowhorse:0,Puzzle:0,Dog:0}; items.forEach(i=>cnt[i.cls]++);
 
   return `<div class="sec-title">Menu engineering &mdash; ${OUTN[o]} · ${cat}</div>
   ${menuCtl()}
@@ -579,11 +590,16 @@ ${i.cls} · terjual ${nfm(i.qty)} · margin/unit ${rp(i.cm)} · cost ${i.ratio.t
   Sales vs Cost (periode s/d 31 Juli 2026), bukan estimasi. Sumbu tegak = margin kontribusi per unit
   (harga jual net &minus; cost), sumbu datar = jumlah terjual.</div>
   <div class="grid g4" style="margin-bottom:14px">
-    ${kpi('Star', cnt.Star+' item','Laris &amp; margin tinggi — pertahankan')}
-    ${kpi('Plowhorse', cnt.Plowhorse+' item','Laris, margin tipis — naikkan harga/turunkan cost')}
-    ${kpi('Puzzle', cnt.Puzzle+' item','Margin bagus, kurang laku — promosikan')}
-    ${kpi('Dog', cnt.Dog+' item','Sepi &amp; margin rendah — kandidat dicoret')}
+    ${MECLS.map(c=>`<button class="card kpi mecls${S.menuCls===c?' on':''}" data-cls="${c}"
+      aria-pressed="${S.menuCls===c}" title="Klik untuk menyaring tabel dan matriks">
+      <div class="k-lbl" style="color:${CC[c]}">${c}</div>
+      <div class="k-val num">${cnt[c]} item</div>
+      <div class="k-sub">${MEDESC[c]}</div></button>`).join('')}
   </div>
+  ${S.menuCls==='ALL'?'':`<div class="note" style="margin-bottom:14px">Menampilkan
+    <b>${esc(S.menuCls)}</b> saja — ${nfm(shown.length)} dari ${nfm(items.length)} item.
+    Batas kuadran tetap dihitung dari seluruh item, jadi penggolongan tidak berubah saat disaring.
+    <button class="btn ghost" id="mClsClear" style="margin-left:10px">Tampilkan semua kelas</button></div>`}
   <div class="card"><h3>Matriks popularitas &times; margin</h3>
     <p class="hint">Besar lingkaran = kontribusi revenue. Arahkan kursor untuk detail.</p>
     <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto" role="img">${sc}</svg>
@@ -606,6 +622,10 @@ function menuCtl(){
   return `<div class="card row" style="margin-bottom:14px">
     <label>Outlet <select id="mOut">${[0,1,2].map(o=>`<option value="${o}"${S.menuOutlet===o?' selected':''}>${OUTN[o]}</option>`).join('')}</select></label>
     <label>Kategori <select id="mCat">${['Food','Beverage','Other'].map(c=>`<option${S.menuCat===c?' selected':''}>${c}</option>`).join('')}</select></label>
+    <label>Kelas <select id="mCls">
+      <option value="ALL"${S.menuCls==='ALL'?' selected':''}>Semua kelas</option>
+      ${MECLS.map(c=>`<option value="${c}"${S.menuCls===c?' selected':''}>${c}</option>`).join('')}
+    </select></label>
     <label>Urut <select id="mSort">
       <option value="rev"${S.menuSort==='rev'?' selected':''}>Revenue</option>
       <option value="qty"${S.menuSort==='qty'?' selected':''}>Jumlah terjual</option>
@@ -873,6 +893,11 @@ function wire(){
   on('mOut','change',e=>{S.menuOutlet=+e.target.value;render();});
   on('mCat','change',e=>{S.menuCat=e.target.value;render();});
   on('mSort','change',e=>{S.menuSort=e.target.value;render();});
+  on('mCls','change',e=>{S.menuCls=e.target.value;render();});
+  on('mClsClear','click',()=>{S.menuCls='ALL';render();});
+  document.querySelectorAll('.mecls').forEach(b=>b.addEventListener('click',()=>{
+    S.menuCls = S.menuCls===b.dataset.cls ? 'ALL' : b.dataset.cls; render();
+  }));
   on('iCat','change',e=>{S.itemCat=e.target.value;render();});
   on('iSort','change',e=>{S.itemSort=e.target.value;render();});
   const q=D('iQ'); if(q){ let tmr; q.addEventListener('input',e=>{clearTimeout(tmr);
